@@ -1,0 +1,13 @@
+{
+  "name": "yacinetech-root",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "cd server && npm install && npx prisma generate && cd ../client && npm install && npm run build",
+    "start": "cd server && npm start",
+    "seed": "cd server && node seed.js"
+  }
+}

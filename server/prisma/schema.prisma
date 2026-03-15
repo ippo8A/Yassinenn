@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── USERS ───────────────────────────────────────────────────────────────────
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("DEVELOPER") // ADMIN | DEVELOPER
+  isOnline  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  assignments      ProjectAssignment[] @relation("DeveloperAssignments")
+  messagesSent     ChatMessage[]       @relation("SentMessages")
+  messagesReceived ChatMessage[]       @relation("ReceivedMessages")
+  notifications    Notification[]
+  activityLogs     ActivityLog[]
+  uploadedFiles    ProjectFile[]
+}
+
+// ─── PROJECTS ────────────────────────────────────────────────────────────────
+
+model ProjectRequest {
+  id            Int      @id @default(autoincrement())
+  name          String
+  email         String
+  projectType   String
+  budget        String
+  description   String   @db.Text
+  deadline      String
+  status        String   @default("pending")
+  // pending | approved | active | review | completed | delivered
+  actualRevenue Int?
+  createdAt     DateTime @default(now())
+
+  assignments   ProjectAssignment[]
+  chatMessages  ChatMessage[]
+  tasks         ProjectTask[]
+  files         ProjectFile[]
+  logs          ActivityLog[]
+  notifications Notification[]
+}
+
+model ProjectAssignment {
+  id              Int            @id @default(autoincrement())
+  projectId       Int
+  project         ProjectRequest @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  developerId     Int
+  developer       User           @relation("DeveloperAssignments", fields: [developerId], references: [id], onDelete: Cascade)
+  assignedByAdmin String
+  assignedAt      DateTime       @default(now())
+}
+
+model ProjectTask {
+  id          Int            @id @default(autoincrement())
+  projectId   Int
+  project     ProjectRequest @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  description String?        @db.Text
+  status      String         @default("todo") // todo | in-progress | review | done
+  assignedTo  Int?
+  priority    String         @default("medium") // low | medium | high
+  deadline    String?
+  createdAt   DateTime       @default(now())
+}
+
+// ─── COMMUNICATION ───────────────────────────────────────────────────────────
+
+model ChatMessage {
+  id         Int             @id @default(autoincrement())
+  senderId   Int
+  sender     User            @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId Int?
+  receiver   User?           @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: SetNull)
+  projectId  Int?
+  project    ProjectRequest? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  message    String?         @db.Text
+  fileUrl    String?
+  createdAt  DateTime        @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([senderId, receiverId, createdAt])
+}
+
+// ─── FILES ───────────────────────────────────────────────────────────────────
+
+model ProjectFile {
+  id         Int            @id @default(autoincrement())
+  projectId  Int
+  project    ProjectRequest @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  fileName   String
+  fileUrl    String
+  fileType   String?
+  uploadedBy Int?
+  uploader   User?          @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
+  createdAt  DateTime       @default(now())
+}
+
+// ─── NOTIFICATIONS & LOGS ─────────────────────────────────────────────────────
+
+model Notification {
+  id        Int             @id @default(autoincrement())
+  userId    Int
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String          @db.Text
+  type      String          @default("info")
+  isRead    Boolean         @default(false)
+  link      String?
+  projectId Int?
+  project   ProjectRequest? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+}
+
+model ActivityLog {
+  id        Int            @id @default(autoincrement())
+  projectId Int
+  project   ProjectRequest @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    Int?
+  user      User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  details   String         @db.Text
+  createdAt DateTime       @default(now())
+}
+
+// ─── AGENCY CONTENT ──────────────────────────────────────────────────────────
+
+model Service {
+  id            Int      @id @default(autoincrement())
+  title         String
+  description   String   @db.Text
+  startingPrice Int
+  createdAt     DateTime @default(now())
+}
+
+model Portfolio {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String   @db.Text
+  image       String
+  techStack   String
+  createdAt   DateTime @default(now())
+}
+
+model ContactMessage {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+}
